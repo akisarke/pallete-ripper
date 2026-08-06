@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Palette Ripper — Color Extraction Tool</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="logo-area">
+        <svg class="logo-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <circle cx="12" cy="12" r="4"/>
+          <line x1="12" y1="2" x2="12" y2="6"/>
+          <line x1="12" y1="18" x2="12" y2="22"/>
+          <line x1="2" y1="12" x2="6" y2="12"/>
+          <line x1="18" y1="12" x2="22" y2="12"/>
+        </svg>
+        <div>
+          <span class="logo-text">Palette Ripper</span>
+          <span class="logo-desc">Extract dominant colors from raw image pixels.</span>
+        </div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="tag tag-canvas">Canvas API</span>
+      <span class="tag tag-pixel">Pixel Analysis</span>
+      <span class="tag tag-quant">Quantization</span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="panel panel-image" id="panelImage">
+      <div class="panel-header">
+        <h2 class="panel-title">Source Image</h2>
+        <div class="panel-controls">
+          <label class="palette-size-label">
+            Palette size
+            <select id="paletteSize" class="select-sm">
+              <option value="3">3</option>
+              <option value="5" selected>5</option>
+              <option value="8">8</option>
+              <option value="12">12</option>
+              <option value="16">16</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="dropzone" id="dropzone">
+        <div class="dropzone-content" id="dropzoneContent">
+          <svg class="dropzone-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <polyline points="21 15 16 10 5 21"/>
+          </svg>
+          <p class="dropzone-text">Drop an image here, or <span class="dropzone-link" id="browseLink">browse files</span></p>
+          <p class="dropzone-hint">PNG, JPG, WebP — processed locally. No uploads.</p>
+          <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp" hidden>
+        </div>
+        <div class="dropzone-preview hidden" id="dropzonePreview">
+          <img id="imagePreview" alt="Uploaded image preview">
+        </div>
+      </div>
+
+      <div class="image-metadata hidden" id="imageMetadata">
+        <div class="meta-row"><span class="meta-label">Dimensions</span><span class="meta-value" id="metaDimensions">—</span></div>
+        <div class="meta-row"><span class="meta-label">File size</span><span class="meta-value" id="metaFileSize">—</span></div>
+        <div class="meta-row"><span class="meta-label">Total pixels</span><span class="meta-value" id="metaTotalPixels">—</span></div>
+      </div>
+
+      <div class="processing-bar hidden" id="processingBar">
+        <div class="processing-bar-fill" id="processingBarFill"></div>
+        <span class="processing-text" id="processingText">Processing pixels...</span>
+      </div>
+    </section>
+
+    <section class="panel panel-palette" id="panelPalette">
+      <div class="panel-header">
+        <h2 class="panel-title">Palette</h2>
+        <div class="panel-controls">
+          <div class="dropdown-wrapper">
+            <button class="btn btn-sm" id="copyAllBtn" title="Copy all colors" disabled>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Copy all
+            </button>
+            <div class="dropdown-menu hidden" id="copyAllMenu">
+              <button class="dropdown-item" data-format="hex">Copy as HEX</button>
+              <button class="dropdown-item" data-format="rgb">Copy as RGB</button>
+              <button class="dropdown-item" data-format="hsl">Copy as HSL</button>
+            </div>
+          </div>
+          <div class="dropdown-wrapper">
+            <button class="btn btn-sm" id="exportBtn" disabled>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Export
+            </button>
+            <div class="dropdown-menu hidden" id="exportMenu">
+              <button class="dropdown-item" data-format="json">Export as JSON</button>
+              <button class="dropdown-item" data-format="css">Export as CSS Variables</button>
+              <button class="dropdown-item" data-format="tailwind">Export as Tailwind Config</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="palette-placeholder" id="palettePlaceholder">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.3">
+          <circle cx="13.5" cy="6.5" r="0.5" fill="currentColor"/>
+          <circle cx="17.5" cy="10.5" r="0.5" fill="currentColor"/>
+          <circle cx="8.5" cy="7.5" r="0.5" fill="currentColor"/>
+          <circle cx="6.5" cy="12.5" r="0.5" fill="currentColor"/>
+          <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.5-.6 1.5-1.5 0-.4-.15-.8-.4-1.1-.25-.3-.4-.7-.4-1.1 0-.9.6-1.5 1.5-1.5H16c3.3 0 6-2.7 6-6 0-5.5-4.5-10-10-10z"/>
+        </svg>
+        <p class="palette-placeholder-text">Upload an image to extract colors</p>
+      </div>
+
+      <div class="palette-grid hidden" id="paletteGrid"></div>
+
+      <div class="raw-colors hidden" id="rawColorsSection">
+        <h3 class="section-subtitle">Most Frequent Raw Colors</h3>
+        <div class="raw-colors-list" id="rawColorsList"></div>
+      </div>
+    </section>
+  </main>
+
+  <section class="under-hood" id="underHood">
+    <div class="under-hood-inner">
+      <h2 class="under-hood-title">Under the Hood</h2>
+      <p class="under-hood-subtitle">How pixel data becomes a color palette.</p>
+
+      <div class="pipeline">
+        <div class="pipeline-step"><span class="step-label">Image</span><svg class="step-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>
+        <div class="pipeline-step"><span class="step-label">Canvas</span><svg class="step-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>
+        <div class="pipeline-step"><span class="step-label">Pixel Array</span><svg class="step-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>
+        <div class="pipeline-step"><span class="step-label">Color Clustering</span><svg class="step-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>
+        <div class="pipeline-step"><span class="step-label">Dominant Colors</span></div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-block-header">
+          <span class="code-block-title">pixel-extraction.js</span>
+          <button class="btn btn-xs" id="copyCodeBtn">Copy</button>
+        </div>
+        <pre><code><span class="code-kw">const</span> <span class="code-fn">imageData</span> = ctx.<span class="code-fn">getImageData</span>(
+  <span class="code-num">0</span>,
+  <span class="code-num">0</span>,
+  canvas.<span class="code-prop">width</span>,
+  canvas.<span class="code-prop">height</span>
+);
+<span class="code-kw">const</span> <span class="code-fn">pixels</span> = imageData.<span class="code-prop">data</span>;
+
+<span class="code-cm">// Each pixel has 4 values: R, G, B, A</span>
+<span class="code-cm">// Total values = width × height × 4</span>
+<span class="code-kw">for</span> (<span class="code-kw">let</span> i = <span class="code-num">0</span>; i < pixels.<span class="code-prop">length</span>; i += <span class="code-num">4</span>) {
+  <span class="code-kw">const</span> [r, g, b, a] = [
+    pixels[i],     <span class="code-cm">// Red 0-255</span>
+    pixels[i+<span class="code-num">1</span>], <span class="code-cm">// Green 0-255</span>
+    pixels[i+<span class="code-num">2</span>], <span class="code-cm">// Blue 0-255</span>
+    pixels[i+<span class="code-num">3</span>]  <span class="code-cm">// Alpha 0-255</span>
+  ];
+}</code></pre>
+      </div>
+
+      <div class="explanation-grid">
+        <div class="explanation-card">
+          <h4>Raw Pixel Data</h4>
+          <p>Images are converted into a flat <code class="inline-code">Uint8ClampedArray</code> containing thousands of RGBA values. Each pixel occupies 4 consecutive array entries — red, green, blue, and alpha channels.</p>
+        </div>
+        <div class="explanation-card">
+          <h4>Color Quantization</h4>
+          <p>Millions of possible colors are reduced to a curated palette using median cut: the color space is recursively split at the median of the widest channel until the target number of color groups is reached.</p>
+        </div>
+        <div class="explanation-card">
+          <h4>Frequency Weighting</h4>
+          <p>After clustering, each group's representative color is computed as the weighted average of its member pixels, giving more influence to colors that appear more frequently in the image.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <span>Built with the Canvas API</span>
+    <span>All processing is local — no data leaves your browser</span>
+  </footer>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="js/image-handler.js"></script>
+<script src="js/color-quantizer.js"></script>
+<script src="js/ui-renderer.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
